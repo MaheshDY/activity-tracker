@@ -14,12 +14,8 @@ type AuthContextType = {
 }
 
 const AuthContext = createContext<AuthContextType>({
-  user: null,
-  profile: null,
-  partner: null,
-  loading: true,
-  signOut: async () => {},
-  refreshProfiles: async () => {},
+  user: null, profile: null, partner: null, loading: true,
+  signOut: async () => {}, refreshProfiles: async () => {},
 })
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -29,29 +25,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   const loadProfiles = async (userId: string) => {
-    const { data: prof } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single()
-
-    setProfile(prof)
-
-    if (prof?.partner_id) {
-      const { data: part } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', prof.partner_id)
-        .single()
-      setPartner(part)
-    } else {
+    try {
+      const { data: prof } = await supabase
+        .from('profiles').select('*').eq('id', userId).single()
+      setProfile(prof ?? null)
+      if (prof?.partner_id) {
+        const { data: part } = await supabase
+          .from('profiles').select('*').eq('id', prof.partner_id).single()
+        setPartner(part ?? null)
+      } else {
+        setPartner(null)
+      }
+    } catch {
+      // profiles table may not exist yet — degrade gracefully
+      setProfile(null)
       setPartner(null)
     }
   }
 
-  const refreshProfiles = async () => {
-    if (user) await loadProfiles(user.id)
-  }
+  const refreshProfiles = async () => { if (user) await loadProfiles(user.id) }
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -59,26 +51,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session?.user) await loadProfiles(session.user.id)
       setLoading(false)
     })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_e, session) => {
       setUser(session?.user ?? null)
-      if (session?.user) {
-        await loadProfiles(session.user.id)
-      } else {
-        setProfile(null)
-        setPartner(null)
-      }
+      if (session?.user) await loadProfiles(session.user.id)
+      else { setProfile(null); setPartner(null) }
     })
-
     return () => subscription.unsubscribe()
   }, [])
 
-  const signOut = async () => {
-    await supabase.auth.signOut()
-  }
-
   return (
-    <AuthContext.Provider value={{ user, profile, partner, loading, signOut, refreshProfiles }}>
+    <AuthContext.Provider value={{ user, profile, partner, loading, signOut: () => supabase.auth.signOut().then(), refreshProfiles }}>
       {children}
     </AuthContext.Provider>
   )
