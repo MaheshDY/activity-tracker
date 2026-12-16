@@ -34,7 +34,7 @@ export default function ActivitiesPage() {
   const fetch = async () => {
     const { data, error } = await supabase.from('activities').select('*')
       .eq('user_id', user!.id).eq('is_active', true).order('created_at')
-    if (error) setError(error.message)
+    if (error) setError(`Could not load activities: ${error.message}`)
     else setActivities(data || [])
   }
 
@@ -54,12 +54,13 @@ export default function ActivitiesPage() {
       ? await supabase.from('activities').update(payload).eq('id', editing.id)
       : await supabase.from('activities').insert(payload)
     setSaving(false)
-    if (res.error) { setError(res.error.message); return }
+    if (res.error) { setError(`Could not save: ${res.error.message}`); return }
     setEditing(null); fetch()
   }
 
   const del = async (id: string) => {
-    await supabase.from('activities').update({ is_active: false }).eq('id', id)
+    const { error } = await supabase.from('activities').update({ is_active: false }).eq('id', id)
+    if (error) { setError(`Could not delete: ${error.message}`); return }
     setActivities(prev => prev.filter(a => a.id !== id))
   }
 

@@ -9,7 +9,7 @@ import Sidebar from '@/components/Sidebar'
 import { supabase, Activity, Completion } from '@/lib/supabase'
 import { formatDate, shouldActivityAppearOnDate } from '@/lib/utils'
 import { format, subDays, addDays } from 'date-fns'
-import { ChevronLeft, ChevronRight, Plus, Flame, CheckSquare, Square, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Flame, Users, AlertCircle } from 'lucide-react'
 
 // ── activity icon map ──────────────────────────────────────────────────────
 const ICONS: Record<string, string> = {
@@ -211,43 +211,54 @@ export default function Dashboard() {
   const [partnerActivities, setPartnerActivities] = useState<Activity[]>([])
   const [partnerCompletions, setPartnerCompletions] = useState<Completion[]>([])
   const [dataLoading, setDataLoading] = useState(true)
+  const [fetchError, setFetchError] = useState<string | null>(null)
 
   useEffect(() => { if (!loading && !user) router.push('/login') }, [user, loading, router])
 
   const fetchAll = useCallback(async () => {
     if (!user) return
-    setDataLoading(true)
+    setDataLoading(true); setFetchError(null)
     const yearAgo = formatDate(subDays(todayReal, 365))
-    const [{ data: myActs }, { data: myComps }] = await Promise.all([
+    const [{ data: myActs, error: e1 }, { data: myComps, error: e2 }] = await Promise.all([
       supabase.from('activities').select('*').eq('user_id', user.id).eq('is_active', true).order('created_at'),
       supabase.from('completions').select('*').eq('user_id', user.id).gte('completed_date', yearAgo),
     ])
+    if (e1 || e2) {
+      setFetchError((e1 || e2)!.message)
+      setDataLoading(false); return
+    }
     setMyActivities(myActs || [])
     setMyCompletions(myComps || [])
     if (partner) {
-      const [{ data: pActs }, { data: pComps }] = await Promise.all([
+      const [{ data: pActs, error: e3 }, { data: pComps, error: e4 }] = await Promise.all([
         supabase.from('activities').select('*').eq('user_id', partner.id).eq('is_active', true).order('created_at'),
         supabase.from('completions').select('*').eq('user_id', partner.id).gte('completed_date', yearAgo),
       ])
-      setPartnerActivities(pActs || [])
-      setPartnerCompletions(pComps || [])
+      if (e3 || e4) {
+        setFetchError(`Partner data: ${(e3 || e4)!.message}`)
+      } else {
+        setPartnerActivities(pActs || [])
+        setPartnerCompletions(pComps || [])
+      }
     }
     setDataLoading(false)
   }, [user, partner])
 
   useEffect(() => { fetchAll() }, [fetchAll])
 
-  // toggle for ANY user (self or partner — RLS allows it after schema v3)
+  // toggle for ANY user (self or partner — RLS allows it after schema v4)
   const toggle = async (activityId: string, ownerUserId: string, comps: Completion[], setComps: (fn: (p: Completion[]) => Completion[]) => void) => {
     const dateStr = formatDate(selectedDate)
     const existing = comps.find(c => c.activity_id === activityId && c.completed_date === dateStr)
     if (existing) {
-      await supabase.from('completions').delete().eq('id', existing.id)
+      const { error } = await supabase.from('completions').delete().eq('id', existing.id)
+      if (error) { setFetchError(`Could not uncheck: ${error.message}`); return }
       setComps(prev => prev.filter(c => c.id !== existing.id))
     } else {
-      const { data } = await supabase.from('completions').insert({
+      const { data, error } = await supabase.from('completions').insert({
         user_id: ownerUserId, activity_id: activityId, completed_date: dateStr,
       }).select().single()
+      if (error) { setFetchError(`Could not check: ${error.message}`); return }
       if (data) setComps(prev => [...prev, data])
     }
   }
@@ -354,6 +365,16 @@ export default function Dashboard() {
             <Plus size={16} /> Add activity
           </button>
         </div>
+
+        {fetchError && (
+          <div className="mx-5 mt-4 flex items-start gap-2 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600">
+            <AlertCircle size={16} className="shrink-0 mt-0.5" />
+            <div>
+              <span className="font-semibold">Database error: </span>{fetchError}
+              <button onClick={() => setFetchError(null)} className="ml-2 underline text-xs">dismiss</button>
+            </div>
+          </div>
+        )}
 
         {dataLoading ? (
           <div className="flex items-center justify-center py-20">
