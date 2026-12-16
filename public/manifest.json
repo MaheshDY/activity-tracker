@@ -4,8 +4,8 @@
   "description": "Track your daily activities and earn points",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0f1a",
-  "theme_color": "#6366f1",
+  "background_color": "#f5f5f7",
+  "theme_color": "#7c3aed",
   "orientation": "portrait",
   "icons": [
     {
