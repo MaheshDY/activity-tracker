@@ -1,21 +1,15 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js'
 
-let _supabase: SupabaseClient | null = null
+// createClient is called once at module load — env vars are available at runtime in Next.js
+// (NEXT_PUBLIC_ vars are inlined by the bundler, not read from process.env at build time)
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-function getSupabase(): SupabaseClient {
-  if (_supabase) return _supabase
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) throw new Error('Supabase env vars not set')
-  _supabase = createClient(url, key)
-  return _supabase
-}
-
-export const supabase = new Proxy({} as SupabaseClient, {
-  get(_target, prop) {
-    return (getSupabase() as never)[prop]
-  },
-})
+// During static analysis (no env vars), use a no-op placeholder so the module loads.
+// Real calls only happen in the browser where env vars are injected by Vercel.
+export const supabase = (url && key)
+  ? createClient(url, key)
+  : createClient('https://placeholder.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBsYWNlaG9sZGVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE2MDAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.placeholder')
 
 export type Activity = {
   id: string
@@ -33,4 +27,10 @@ export type Completion = {
   activity_id: string
   completed_date: string
   created_at: string
+}
+
+export type Profile = {
+  id: string
+  display_name: string
+  partner_id: string | null
 }

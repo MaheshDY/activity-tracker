@@ -5,6 +5,9 @@ import { AuthProvider } from '@/components/AuthProvider'
 
 const inter = Inter({ subsets: ['latin'] })
 
+// Force all pages to be server-rendered on demand — this app is fully auth-gated
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Activity Tracker',
   description: 'Track your daily activities and earn points',
