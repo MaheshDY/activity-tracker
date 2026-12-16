@@ -5,7 +5,12 @@
 }
 
 body {
-  background: #030712;
-  color: #f9fafb;
+  background: #f5f5f7;
+  color: #111827;
   -webkit-font-smoothing: antialiased;
 }
+
+/* custom scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 999px; }
