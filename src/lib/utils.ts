@@ -1,4 +1,4 @@
-import { format, isToday, parseISO } from 'date-fns'
+import { format } from 'date-fns'
 
 export function formatDate(date: Date): string {
   return format(date, 'yyyy-MM-dd')
@@ -24,6 +24,3 @@ export function shouldActivityAppearOnDate(
   return daysOfWeek.includes(date.getDay())
 }
 
-export function getMonthLabel(year: number, month: number): string {
-  return format(new Date(year, month, 1), 'MMMM yyyy')
-}

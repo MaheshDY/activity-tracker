@@ -8,7 +8,7 @@ import { useAuth } from '@/components/AuthProvider'
 import Sidebar from '@/components/Sidebar'
 import { supabase, Activity, Completion } from '@/lib/supabase'
 import { formatDate, shouldActivityAppearOnDate, getDaysInMonth } from '@/lib/utils'
-import { format, subDays, startOfMonth } from 'date-fns'
+import { format, subDays } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 function getMonthStats(acts: Activity[], comps: Completion[], year: number, month: number) {
